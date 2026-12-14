@@ -48,7 +48,7 @@
 
 <script>
   // ▼ 앱스 스크립트 웹 앱 주소 (새 배포를 하면 이 주소만 바꾸면 됩니다)
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbxo3I0YTVF9dcH_6hozthLNjhNxaeVMgRGH0GvlBk9_Fa3hwKxGKq3T-0hzDerCLuw/exec';
+  var APP_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
   /* 앱 화면 */
   var f = document.createElement('iframe');
@@ -59,7 +59,17 @@
   /* 로딩 화면 */
   var ld = document.getElementById('ld');
   function hide() { ld.className = 'off'; setTimeout(function () { ld.style.display = 'none'; }, 400); }
-  window.addEventListener('message', function (e) { if (e.data === 'pin114ready') hide(); });
+  /* 휴대폰 뒤로가기 → 앱의 이전 화면 */
+  var app = null, skip = 0;
+  window.addEventListener('message', function (e) {
+    if (e.data === 'pin114ready') hide();
+    else if (e.data === 'pin114nav') { app = e.source; history.pushState({ pin114: 1 }, ''); }   // 앱이 화면을 넘김 → 기록 한 칸
+    else if (e.data === 'pin114pop') { app = e.source; skip++; history.back(); }               // 앱 안 「이전」 버튼 → 기록도 한 칸 되돌림
+  });
+  window.addEventListener('popstate', function () {
+    if (skip > 0) { skip--; return; }
+    if (app) app.postMessage('pin114back', '*');                                             // 휴대폰 뒤로가기 → 앱에 알림
+  });
   f.addEventListener('load', function () { setTimeout(hide, 8000); });
   setTimeout(function () { document.getElementById('ldMore').style.display = 'block'; }, 6000);
   setTimeout(hide, 30000);

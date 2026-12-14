@@ -1,5 +1,5 @@
 // PIN114 설치용 도우미: 겉 화면(로딩 화면·아이콘)만 저장해 두고, 자료는 항상 인터넷에서 새로 받음
-const CACHE = 'pin114-v2';
+const CACHE = 'pin114-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
