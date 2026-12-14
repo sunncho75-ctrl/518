@@ -4,41 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121417">
+<meta name="description" content="스마트키 품번별 칩 종류와 장비별 핀코드 추출 가능 여부 조회">
+<!-- 앱 설치 정보 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PIN114">
 <title>PIN114 핀코드 조회</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #121417; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
-  #ld { position: fixed; inset: 0; z-index: 9; background: #121417; color: #e8eaed; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; transition: opacity .3s; }
-  #ld b { font-size: 34px; letter-spacing: 1px; color: #6ea8ff; }
-  #ld span { margin-top: 10px; font-size: 15px; opacity: .85; }
-  #ld small { margin-top: 18px; font-size: 13px; opacity: .7; display: none; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #121417; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  iframe { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; bottom: 0; width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; }
+  #ld { position: fixed; inset: 0; z-index: 9; background: #121417; color: #e8eaed; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .3s; }
+  #ld img { width: 96px; height: 96px; border-radius: 22px; }
+  #ld span { margin-top: 14px; font-size: 15px; opacity: .85; }
+  #ld small { margin-top: 18px; font-size: 13px; opacity: .7; display: none; padding: 0 30px; text-align: center; }
   #ld.off { opacity: 0; pointer-events: none; }
+  /* 설치 띠 */
+  #ib { position: fixed; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 8; display: none; align-items: center; gap: 10px;
+        background: #1c1f24; border: 1px solid #2c3036; border-radius: 14px; padding: 10px 12px; color: #e8eaed; box-shadow: 0 6px 20px rgba(0,0,0,.45); max-width: 460px; margin: 0 auto; }
+  #ib img { width: 40px; height: 40px; border-radius: 10px; }
+  #ib .t { flex: 1; font-size: 14px; line-height: 1.35; } #ib .t small { color: #9aa0a6; font-size: 12px; }
+  #ib button { border: 0; border-radius: 9px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  #ibGo { background: #6ea8ff; color: #0b0c0e; font-weight: 600; padding: 9px 14px; }
+  #ibX { background: none; color: #80868b; font-size: 18px; padding: 4px 6px; }
+  /* 아이폰 · 카카오톡 안내 */
+  #gd { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; }
+  #gd .bx { background: #1c1f24; border: 1px solid #2c3036; color: #e8eaed; border-radius: 16px 16px 0 0; width: 100%; max-width: 480px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); font-size: 15px; line-height: 1.7; }
+  #gd h3 { margin: 0 0 10px; font-size: 17px; }
+  #gd b { color: #6ea8ff; } #gd .s { color: #9aa0a6; font-size: 13px; margin-top: 8px; }
+  #gd button { margin-top: 16px; width: 100%; height: 46px; border-radius: 10px; border: 1px solid #3a3f46; background: #202328; color: #e8eaed; font-size: 15px; font-family: inherit; }
 </style>
 </head>
 <body>
-<div id="ld"><b>🔑 PIN114</b><span>핀코드 조회를 여는 중…</span><small id="ldMore">처음 열 때는 조금 걸릴 수 있어요. 화면을 누르면 닫혀요.</small></div>
+<div id="ld"><img src="icon-192.png" alt=""><span>핀코드 조회를 여는 중…</span><small id="ldMore">처음 열 때는 조금 걸릴 수 있어요. 화면을 누르면 닫혀요.</small></div>
+
+<div id="ib"><img src="icon-192.png" alt=""><div class="t"><b>앱으로 설치</b><br><small>홈 화면에서 바로 열 수 있어요</small></div><button id="ibGo">설치</button><button id="ibX" aria-label="닫기">✕</button></div>
+<div id="gd"><div class="bx" id="gdBox"></div></div>
+
 <script>
   // ▼ 앱스 스크립트 웹 앱 주소 (새 배포를 하면 이 주소만 바꾸면 됩니다)
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbxo3I0YTVF9dcH_6hozthLNjhNxaeVMgRGH0GvlBk9_Fa3hwKxGKq3T-0hzDerCLuw/exec';
+  var APP_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
+  /* 앱 화면 */
   var f = document.createElement('iframe');
   f.src = APP_URL + location.search;
   f.allow = 'clipboard-write';
   document.body.appendChild(f);
 
+  /* 로딩 화면 */
   var ld = document.getElementById('ld');
   function hide() { ld.className = 'off'; setTimeout(function () { ld.style.display = 'none'; }, 400); }
   window.addEventListener('message', function (e) { if (e.data === 'pin114ready') hide(); });
-  f.addEventListener('load', function () { setTimeout(hide, 8000); });   // 예비: 신호가 안 와도 닫힘
+  f.addEventListener('load', function () { setTimeout(hide, 8000); });
   setTimeout(function () { document.getElementById('ldMore').style.display = 'block'; }, 6000);
   setTimeout(hide, 30000);
   ld.addEventListener('click', hide);
+
+  /* 오프라인 도우미 등록 (설치 조건) */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* 설치 띠 */
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var off = false; try { off = localStorage.getItem('pin114_inst_off') === '1'; } catch (e) {}
+  var ib = document.getElementById('ib'), gd = document.getElementById('gd'), deferred = null;
+
+  function showBar() { if (!installed && !off) ib.style.display = 'flex'; }
+  function guide(html) { document.getElementById('gdBox').innerHTML = html + '<button onclick="document.getElementById(\'gd\').style.display=\'none\'">확인</button>'; gd.style.display = 'flex'; }
+  gd.addEventListener('click', function (e) { if (e.target === gd) gd.style.display = 'none'; });
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; showBar(); });
+  window.addEventListener('appinstalled', function () { ib.style.display = 'none'; installed = true; });
+  if (isIOS || inApp) setTimeout(showBar, 1500);
+
+  document.getElementById('ibX').onclick = function () { ib.style.display = 'none'; try { localStorage.setItem('pin114_inst_off', '1'); } catch (e) {} };
+  document.getElementById('ibGo').onclick = function () {
+    if (deferred) {
+      deferred.prompt();
+      deferred.userChoice.then(function (r) { if (r.outcome === 'accepted') ib.style.display = 'none'; deferred = null; });
+    } else if (inApp) {
+      guide('<h3>📲 먼저 인터넷 앱으로 열어 주세요</h3>' +
+        (isIOS ? '① 오른쪽 아래 <b>···</b> 또는 <b>공유</b><br>② <b>「Safari로 열기」</b><br>③ 사파리에서 다시 <b>설치</b>를 눌러 주세요'
+               : '① 오른쪽 위 <b>⋮</b> 메뉴<br>② <b>「다른 브라우저로 열기」</b> (크롬 · 삼성 인터넷)<br>③ 열린 화면에서 다시 <b>설치</b>를 눌러 주세요') +
+        '<div class="s">카카오톡 · 네이버 앱 안에서는 설치가 안 돼요.</div>');
+    } else if (isIOS) {
+      guide('<h3>📲 아이폰에 앱으로 설치</h3>① 사파리 아래쪽 <b>공유 버튼 ⬆︎</b><br>② <b>「홈 화면에 추가」</b> 선택<br>③ 오른쪽 위 <b>「추가」</b>' +
+        '<div class="s">홈 화면의 PIN114 아이콘으로 열면 주소창 없이 앱처럼 열려요.</div>');
+    } else {
+      guide('<h3>📲 앱으로 설치</h3>브라우저 메뉴 <b>⋮</b> → <b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 눌러 주세요.');
+    }
+  };
 </script>
 </body>
 </html>
